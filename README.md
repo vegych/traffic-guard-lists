@@ -1,0 +1,36 @@
+# traffic-guard-lists (personal mirror, filtered)
+
+Daily-updated copy of [shadow-netlab/traffic-guard-lists](https://github.com/shadow-netlab/traffic-guard-lists)
+with **EdgeCenter LLC** networks removed from `government_networks.list`.
+
+The upstream list added EdgeCenter (AS210756, AS207059, AS201589, AS202422) networks on
+2026-03-02, which blocks whole hosting ranges (e.g. `37.9.36.0/22`) and breaks connectivity
+to/from servers hosted there.
+
+## Usage
+
+```bash
+sudo traffic-guard full \
+  -u https://raw.githubusercontent.com/vegych/traffic-guard-lists/main/public/antiscanner.list \
+  -u https://raw.githubusercontent.com/vegych/traffic-guard-lists/main/public/government_networks.list \
+  -u https://raw.githubusercontent.com/vegych/traffic-guard-lists/main/public/skipa.list \
+  --enable-logging
+```
+
+`skipa.list` is fully contained in `antiscanner.list` (upstream data), so it can be omitted.
+
+## How it works
+
+- `.github/workflows/update.yml` runs daily at 03:23 UTC and on manual dispatch.
+- `scripts/update_lists.py` downloads the upstream lists, drops every block of
+  `government_networks.list` announced by the excluded ASNs / mentioned orgs, validates
+  the result (all lines parse as CIDR, no EdgeCenter left) and writes `public/`.
+- `exclude/cidrs.txt` — optional exact CIDRs dropped from every list. Empty by default;
+  contains the 52 `SELECTEL-NET` /32 addresses from `antiscanner.list` commented out.
+
+## Notes
+
+- `file://` URLs do not work in traffic-guard (it uses HTTP GET only); these raw GitHub
+  URLs do.
+- traffic-guard only downloads lists when `full` is run — re-run it to pick up updates.
+- Lists are unofficial; use at your own risk.
