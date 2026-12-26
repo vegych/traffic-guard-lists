@@ -9,6 +9,17 @@ to/from servers hosted there.
 
 ## Usage
 
+Recommended — one combined list (`antiscanner.list` + filtered `government_networks.list`,
+unique CIDRs, no comments):
+
+```bash
+sudo traffic-guard full \
+  -u https://raw.githubusercontent.com/vegych/traffic-guard-lists/main/public/all.list \
+  --enable-logging
+```
+
+Same thing with separate lists (drop-in replacement for the upstream URLs):
+
 ```bash
 sudo traffic-guard full \
   -u https://raw.githubusercontent.com/vegych/traffic-guard-lists/main/public/antiscanner.list \
@@ -25,6 +36,7 @@ sudo traffic-guard full \
 - `scripts/update_lists.py` downloads the upstream lists, drops every block of
   `government_networks.list` announced by the excluded ASNs / mentioned orgs, validates
   the result (all lines parse as CIDR, no EdgeCenter left) and writes `public/`.
+- `public/all.list` — combined deduplicated list (single `-u` URL).
 - `exclude/cidrs.txt` — optional exact CIDRs dropped from every list. Empty by default;
   contains the 52 `SELECTEL-NET` /32 addresses from `antiscanner.list` commented out.
 

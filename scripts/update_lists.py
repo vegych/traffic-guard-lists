@@ -28,7 +28,12 @@ EXCLUDED_ORG_SUBSTRINGS = ("edgecenter",)
 ROOT = Path(__file__).resolve().parent.parent
 OUT_DIR = ROOT / "public"
 CIDR_EXCLUDE_FILE = ROOT / "exclude" / "cidrs.txt"
-MIN_ENTRIES = {"antiscanner.list": 100, "government_networks.list": 1000, "skipa.list": 100}
+MIN_ENTRIES = {
+    "antiscanner.list": 100,
+    "government_networks.list": 1000,
+    "skipa.list": 100,
+    "all.list": 1000,
+}
 
 
 def fetch(url: str) -> str:
@@ -106,6 +111,7 @@ def validate(name: str, text: str) -> None:
 def main() -> int:
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     excluded_cidrs = load_excluded_cidrs()
+    outputs: dict[str, str] = {}
 
     for name in LIST_FILES:
         raw = fetch(f"{UPSTREAM_BASE}/{name}")
@@ -128,8 +134,22 @@ def main() -> int:
                 extra += f", dropped {removed} CIDRs from exclude/cidrs.txt"
 
         validate(name, out_text)
+        outputs[name] = out_text
         (OUT_DIR / name).write_text(out_text, encoding="utf-8", newline="\n")
         print(f"{name}: {len(entries(out_text))} entries{extra}")
+
+    # Combined list for a single -u URL: all unique CIDRs, no comments.
+    combined: list[str] = []
+    seen: set[str] = set()
+    for name in LIST_FILES:
+        for item in entries(outputs[name]):
+            if item not in seen:
+                seen.add(item)
+                combined.append(item)
+    combined_text = "\n".join(combined) + "\n"
+    validate("all.list", combined_text)
+    (OUT_DIR / "all.list").write_text(combined_text, encoding="utf-8", newline="\n")
+    print(f"all.list: {len(combined)} entries (combined, unique)")
 
     return 0
 
