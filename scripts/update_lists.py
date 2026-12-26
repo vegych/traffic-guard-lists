@@ -18,6 +18,13 @@ UPSTREAM_BASE = (
     "https://raw.githubusercontent.com/shadow-netlab/"
     "traffic-guard-lists/refs/heads/main/public"
 )
+# Real AntiScanner list: zakachkin/AntiScanner's AntiScanner.sh points here since
+# 2026-12. The shadow-netlab mirror (antiscanner.list, 165 entries) is just an old
+# extract of it; the gist currently has ~22.5k entries.
+ANTISCANNER_URL = (
+    "https://gist.githubusercontent.com/sngvy/"
+    "07cee7ac810c9d222fbebddff8c1d1b8/raw/blacklist.txt"
+)
 LIST_FILES = ("antiscanner.list", "government_networks.list", "skipa.list")
 
 # government_networks.list: blocks announced by these ASNs are dropped entirely.
@@ -29,11 +36,17 @@ ROOT = Path(__file__).resolve().parent.parent
 OUT_DIR = ROOT / "public"
 CIDR_EXCLUDE_FILE = ROOT / "exclude" / "cidrs.txt"
 MIN_ENTRIES = {
-    "antiscanner.list": 100,
+    "antiscanner.list": 5000,
     "government_networks.list": 1000,
     "skipa.list": 100,
-    "all.list": 1000,
+    "all.list": 5000,
 }
+
+
+def source_url(name: str) -> str:
+    if name == "antiscanner.list":
+        return ANTISCANNER_URL
+    return f"{UPSTREAM_BASE}/{name}"
 
 
 def fetch(url: str) -> str:
@@ -114,7 +127,7 @@ def main() -> int:
     outputs: dict[str, str] = {}
 
     for name in LIST_FILES:
-        raw = fetch(f"{UPSTREAM_BASE}/{name}")
+        raw = fetch(source_url(name))
         extra = ""
 
         if name == "government_networks.list":

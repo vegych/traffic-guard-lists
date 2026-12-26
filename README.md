@@ -1,7 +1,17 @@
 # traffic-guard-lists (personal mirror, filtered)
 
-Daily-updated copy of [shadow-netlab/traffic-guard-lists](https://github.com/shadow-netlab/traffic-guard-lists)
-with **EdgeCenter LLC** networks removed from `government_networks.list`.
+Daily-updated mirror of traffic-guard scanner lists:
+
+- `antiscanner.list` — the current [AntiScanner](https://github.com/zakachkin/AntiScanner) list
+  (upstream gist [sngvy/blacklist.txt](https://gist.github.com/sngvy/07cee7ac810c9d222fbebddff8c1d1b8),
+  ~22.5k entries, including internet-wide scanners like BinaryEdge, Stretchoid, Hunter.how,
+  360 Quake, FOFA, Shodan, Censys, etc.). The `shadow-netlab` mirror only has an old
+  165-entry extract of it.
+- `government_networks.list` — copy of [shadow-netlab/traffic-guard-lists](https://github.com/shadow-netlab/traffic-guard-lists)
+  with **EdgeCenter LLC** networks removed (added upstream on 2026-03-02, blocking whole
+  hosting ranges such as `37.9.36.0/22`).
+- `skipa.list` — copy of the shadow-netlab list (fully contained in `antiscanner.list`).
+- `all.list` — combined deduplicated list for a single `-u` URL.
 
 The upstream list added EdgeCenter (AS210756, AS207059, AS201589, AS202422) networks on
 2026-03-02, which blocks whole hosting ranges (e.g. `37.9.36.0/22`) and breaks connectivity
