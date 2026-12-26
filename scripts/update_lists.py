@@ -1,9 +1,18 @@
 #!/usr/bin/env python3
-"""Build filtered copies of shadow-netlab/traffic-guard-lists.
+"""Build filtered copies of traffic-guard scanner lists.
 
-Downloads the upstream lists, removes whole blocks (paragraphs) announced by
-excluded organisations/ASNs from government_networks.list and writes the
-result to public/. Optionally drops exact CIDRs listed in exclude/cidrs.txt.
+Sources:
+  * antiscanner.list - the current AntiScanner gist (sngvy), filtered to the
+    RKN / VPN-hunting related sections only (GRCHC/CyberOK, Roskomnadzor,
+    ESPD/RSNet). Global internet scanners (Shodan, BinaryEdge, Stretchoid,
+    Censys, ...) are dropped.
+  * government_networks.list - shadow-netlab/traffic-guard-lists with whole
+    EdgeCenter LLC blocks removed.
+  * skipa.list - shadow-netlab copy (kept for compatibility, optional).
+  * all.list - combined list for a single traffic-guard -u URL; currently it
+    contains only the RKN-related scanners from antiscanner.list.
+
+Optionally drops exact CIDRs listed in exclude/cidrs.txt.
 """
 
 from __future__ import annotations
@@ -18,14 +27,22 @@ UPSTREAM_BASE = (
     "https://raw.githubusercontent.com/shadow-netlab/"
     "traffic-guard-lists/refs/heads/main/public"
 )
-# Real AntiScanner list: zakachkin/AntiScanner's AntiScanner.sh points here since
-# 2026-12. The shadow-netlab mirror (antiscanner.list, 165 entries) is just an old
-# extract of it; the gist currently has ~22.5k entries.
+# Real AntiScanner list: zakachkin/AntiScanner's AntiScanner.sh points here.
+# The gist is grouped into sections by comment headers ("# Owner / Source").
 ANTISCANNER_URL = (
     "https://gist.githubusercontent.com/sngvy/"
     "07cee7ac810c9d222fbebddff8c1d1b8/raw/blacklist.txt"
 )
+# Only these sections of the AntiScanner gist are kept (case-insensitive
+# substring match against the section comment line):
+#   - FGUP "GRCHC" / CyberOK     - RKN's radio control centre (main VPN hunter)
+#   - Roskomnadzor               - RKN's own historical networks
+#   - ESPD (RSNet)               - Russian state network (Federal Guard Service orgs)
+ANTISCANNER_KEEP_SECTIONS = ("GRCHC", "Roskomnadzor", "ESPD")
+
 LIST_FILES = ("antiscanner.list", "government_networks.list", "skipa.list")
+# Files merged into all.list.
+COMBINED_FILES = ("antiscanner.list",)
 
 # government_networks.list: blocks announced by these ASNs are dropped entirely.
 EXCLUDED_ASNS = {"AS210756", "AS207059", "AS201589", "AS202422"}
@@ -36,10 +53,10 @@ ROOT = Path(__file__).resolve().parent.parent
 OUT_DIR = ROOT / "public"
 CIDR_EXCLUDE_FILE = ROOT / "exclude" / "cidrs.txt"
 MIN_ENTRIES = {
-    "antiscanner.list": 5000,
+    "antiscanner.list": 100,
     "government_networks.list": 1000,
     "skipa.list": 100,
-    "all.list": 5000,
+    "all.list": 100,
 }
 
 
@@ -73,6 +90,43 @@ def header_mentions_excluded(block: str) -> bool:
             if asns & EXCLUDED_ASNS:
                 return True
     return False
+
+
+def filter_antiscanner(raw: str) -> tuple[str, list[str], int]:
+    """Keep only the RKN-related sections of the AntiScanner gist."""
+    sections: list[tuple[str, list[str]]] = []
+    header: str | None = None
+    items: list[str] = []
+    for line in raw.replace("\r\n", "\n").replace("\r", "\n").split("\n"):
+        t = line.strip()
+        if not t:
+            continue
+        if t.startswith("#"):
+            if header is not None:
+                sections.append((header, items))
+            header, items = t, []
+        else:
+            items.append(t)
+    if header is not None:
+        sections.append((header, items))
+
+    kept_names: list[str] = []
+    kept_blocks: list[str] = []
+    seen: set[str] = set()
+    dropped = 0
+    for sec_header, sec_items in sections:
+        if any(key.lower() in sec_header.lower() for key in ANTISCANNER_KEEP_SECTIONS):
+            kept_names.append(sec_header.lstrip("# ").strip())
+            lines = [sec_header]
+            for item in sec_items:
+                if item not in seen:
+                    seen.add(item)
+                    lines.append(item)
+            kept_blocks.append("\n".join(lines))
+        else:
+            dropped += len(sec_items)
+
+    return "\n\n".join(kept_blocks) + "\n", kept_names, dropped
 
 
 def load_excluded_cidrs() -> set[str]:
@@ -130,7 +184,13 @@ def main() -> int:
         raw = fetch(source_url(name))
         extra = ""
 
-        if name == "government_networks.list":
+        if name == "antiscanner.list":
+            out_text, kept_names, dropped_entries = filter_antiscanner(raw)
+            extra = (
+                f", dropped {dropped_entries} entries"
+                f" (kept sections: {', '.join(kept_names)})"
+            )
+        elif name == "government_networks.list":
             kept: list[str] = []
             dropped: list[str] = []
             for block in split_blocks(raw):
@@ -151,10 +211,10 @@ def main() -> int:
         (OUT_DIR / name).write_text(out_text, encoding="utf-8", newline="\n")
         print(f"{name}: {len(entries(out_text))} entries{extra}")
 
-    # Combined list for a single -u URL: all unique CIDRs, no comments.
+    # Combined list for a single -u URL: unique CIDRs, no comments.
     combined: list[str] = []
     seen: set[str] = set()
-    for name in LIST_FILES:
+    for name in COMBINED_FILES:
         for item in entries(outputs[name]):
             if item not in seen:
                 seen.add(item)
@@ -162,7 +222,7 @@ def main() -> int:
     combined_text = "\n".join(combined) + "\n"
     validate("all.list", combined_text)
     (OUT_DIR / "all.list").write_text(combined_text, encoding="utf-8", newline="\n")
-    print(f"all.list: {len(combined)} entries (combined, unique)")
+    print(f"all.list: {len(combined)} entries (combined: {', '.join(COMBINED_FILES)})")
 
     return 0
 

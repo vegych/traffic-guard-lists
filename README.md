@@ -1,26 +1,30 @@
 # traffic-guard-lists (personal mirror, filtered)
 
-Daily-updated mirror of traffic-guard scanner lists:
+Daily-updated, filtered copies of traffic-guard scanner lists.
 
-- `antiscanner.list` — the current [AntiScanner](https://github.com/zakachkin/AntiScanner) list
-  (upstream gist [sngvy/blacklist.txt](https://gist.github.com/sngvy/07cee7ac810c9d222fbebddff8c1d1b8),
-  ~22.5k entries, including internet-wide scanners like BinaryEdge, Stretchoid, Hunter.how,
-  360 Quake, FOFA, Shodan, Censys, etc.). The `shadow-netlab` mirror only has an old
-  165-entry extract of it.
-- `government_networks.list` — copy of [shadow-netlab/traffic-guard-lists](https://github.com/shadow-netlab/traffic-guard-lists)
+## Lists
+
+- `public/antiscanner.list` — the current [AntiScanner](https://github.com/zakachkin/AntiScanner)
+  gist ([sngvy/blacklist.txt](https://gist.github.com/sngvy/07cee7ac810c9d222fbebddff8c1d1b8)),
+  filtered to **RKN-related sections only** — organisations that hunt VPN/proxy servers
+  and feed them to Roskomnadzor's blocking system:
+  - `FGUP "GRCHC" / CyberOK` — ГРЧЦ (RKN's radio frequency centre, the main VPN hunter)
+  - `Roskomnadzor (historical networks; unverified current use)`
+  - `ESPD (RSNet)` — Russian state network (Federal Guard Service orgs)
+- `public/all.list` — combined list for a single `-u` URL; currently equals
+  `antiscanner.list` (~196 entries).
+- `public/government_networks.list` — optional: [shadow-netlab/traffic-guard-lists](https://github.com/shadow-netlab/traffic-guard-lists)
   with **EdgeCenter LLC** networks removed (added upstream on 2026-03-02, blocking whole
-  hosting ranges such as `37.9.36.0/22`).
-- `skipa.list` — copy of the shadow-netlab list (fully contained in `antiscanner.list`).
-- `all.list` — combined deduplicated list for a single `-u` URL.
+  hosting ranges such as `37.9.36.0/22`). Not included in `all.list`.
+- `public/skipa.list` — optional: shadow-netlab copy (fully contained in the old
+  AntiScanner extract). Not included in `all.list`.
 
-The upstream list added EdgeCenter (AS210756, AS207059, AS201589, AS202422) networks on
-2026-03-02, which blocks whole hosting ranges (e.g. `37.9.36.0/22`) and breaks connectivity
-to/from servers hosted there.
+Global commercial scanners (BinaryEdge, Stretchoid, Hunter.how, 360 Quake, FOFA, Shodan,
+Censys, Shadowserver, LeakIX, ...) and other sections (VK LLC, Group-IB, F6 Security,
+Nessly Group, reported scanners, etc.) are intentionally **excluded**. To change this,
+edit `ANTISCANNER_KEEP_SECTIONS` in `scripts/update_lists.py`.
 
 ## Usage
-
-Recommended — one combined list (`antiscanner.list` + filtered `government_networks.list`,
-unique CIDRs, no comments):
 
 ```bash
 sudo traffic-guard full \
@@ -28,27 +32,21 @@ sudo traffic-guard full \
   --enable-logging
 ```
 
-Same thing with separate lists (drop-in replacement for the upstream URLs):
+If you also want the government networks (without EdgeCenter), add:
 
 ```bash
-sudo traffic-guard full \
-  -u https://raw.githubusercontent.com/vegych/traffic-guard-lists/main/public/antiscanner.list \
-  -u https://raw.githubusercontent.com/vegych/traffic-guard-lists/main/public/government_networks.list \
-  -u https://raw.githubusercontent.com/vegych/traffic-guard-lists/main/public/skipa.list \
-  --enable-logging
+  -u https://raw.githubusercontent.com/vegych/traffic-guard-lists/main/public/government_networks.list
 ```
-
-`skipa.list` is fully contained in `antiscanner.list` (upstream data), so it can be omitted.
 
 ## How it works
 
-- `.github/workflows/update.yml` runs daily at 03:23 UTC and on manual dispatch.
-- `scripts/update_lists.py` downloads the upstream lists, drops every block of
-  `government_networks.list` announced by the excluded ASNs / mentioned orgs, validates
-  the result (all lines parse as CIDR, no EdgeCenter left) and writes `public/`.
-- `public/all.list` — combined deduplicated list (single `-u` URL).
+- `.github/workflows/update.yml` runs daily at 03:23 UTC and on manual dispatch (and on
+  pushes touching `scripts/`, `exclude/`, the workflow itself).
+- `scripts/update_lists.py` downloads the sources, filters them, validates the result
+  (every line parses as CIDR, EdgeCenter is checked, minimum entry counts) and writes
+  `public/`.
 - `exclude/cidrs.txt` — optional exact CIDRs dropped from every list. Empty by default;
-  contains the 52 `SELECTEL-NET` /32 addresses from `antiscanner.list` commented out.
+  contains the 52 `SELECTEL-NET` /32 addresses from the GRCHC section commented out.
 
 ## Notes
 
