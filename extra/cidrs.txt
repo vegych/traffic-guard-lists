@@ -3,3 +3,8 @@
 
 # ROSKOMNADZOR-NET (LLC "Nodrik-Neva" / Severen-Telecom), from assets.pizdos.org/static/ipset_minimal.txt
 46.228.0.232/29
+
+# TEST (temporary, added by request): 37.113.209.205 - ER-Telecom Moscow business IP
+# (ERTH-MSK-IPOE-3-NET, PTR static-business.msk.ertelecom.ru), UDP probes to closed
+# port 51830. Only /32, not a scanner. Remove this line when the test is over.
+37.113.209.205/32
