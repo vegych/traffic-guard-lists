@@ -52,6 +52,7 @@ EXCLUDED_ORG_SUBSTRINGS = ("edgecenter",)
 ROOT = Path(__file__).resolve().parent.parent
 OUT_DIR = ROOT / "public"
 CIDR_EXCLUDE_FILE = ROOT / "exclude" / "cidrs.txt"
+EXTRA_CIDR_FILE = ROOT / "extra" / "cidrs.txt"
 MIN_ENTRIES = {
     "antiscanner.list": 100,
     "government_networks.list": 1000,
@@ -141,6 +142,20 @@ def load_excluded_cidrs() -> set[str]:
     return result
 
 
+def load_extra_cidrs() -> list[str]:
+    """Extra CIDRs appended to antiscanner.list (and therefore all.list)."""
+    if not EXTRA_CIDR_FILE.exists():
+        return []
+    result: list[str] = []
+    for line in EXTRA_CIDR_FILE.read_text(encoding="utf-8").splitlines():
+        line = line.split("#", 1)[0].strip()
+        if line:
+            ipaddress.ip_network(line, strict=False)  # fail early on typos
+            if line not in result:
+                result.append(line)
+    return result
+
+
 def drop_exact_cidrs(text: str, excluded: set[str]) -> tuple[str, int]:
     kept: list[str] = []
     removed = 0
@@ -178,6 +193,7 @@ def validate(name: str, text: str) -> None:
 def main() -> int:
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     excluded_cidrs = load_excluded_cidrs()
+    extra_cidrs = load_extra_cidrs()
     outputs: dict[str, str] = {}
 
     for name in LIST_FILES:
@@ -190,6 +206,11 @@ def main() -> int:
                 f", dropped {dropped_entries} entries"
                 f" (kept sections: {', '.join(kept_names)})"
             )
+            present = set(entries(out_text))
+            added = [c for c in extra_cidrs if c not in present]
+            if added:
+                out_text += "\n# Extra (see extra/cidrs.txt)\n" + "\n".join(added) + "\n"
+                extra += f", +{len(added)} extra CIDRs from extra/cidrs.txt"
         elif name == "government_networks.list":
             kept: list[str] = []
             dropped: list[str] = []

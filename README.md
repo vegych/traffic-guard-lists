@@ -47,6 +47,9 @@ If you also want the government networks (without EdgeCenter), add:
   `public/`.
 - `exclude/cidrs.txt` — optional exact CIDRs dropped from every list. Empty by default;
   contains the 52 `SELECTEL-NET` /32 addresses from the GRCHC section commented out.
+- `extra/cidrs.txt` — extra CIDRs appended to `antiscanner.list` / `all.list`. Currently
+  `46.228.0.232/29` (RDAP: `ROSKOMNADZOR-NET`, taken from the `ipset_minimal.txt` list
+  at assets.pizdos.org).
 
 ## Notes
 

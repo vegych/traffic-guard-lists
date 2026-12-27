@@ -9,6 +9,7 @@ on:
     paths:
       - 'scripts/**'
       - 'exclude/**'
+      - 'extra/**'
       - '.github/workflows/update.yml'
 
 permissions:
