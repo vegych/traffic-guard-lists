@@ -4,13 +4,18 @@
 Sources:
   * antiscanner.list - the current AntiScanner gist (sngvy), filtered to the
     RKN / VPN-hunting related sections only (GRCHC/CyberOK, Roskomnadzor,
-    ESPD/RSNet). Global internet scanners (Shodan, BinaryEdge, Stretchoid,
-    Censys, ...) and other sections (VK LLC, Group-IB, ...) are dropped.
+    ESPD/RSNet). Global internet scanners and other sections are dropped here.
+  * scanners.list - the same gist, filtered to known internet-wide scanner
+    organisations (Censys, ONYPHE, Recyber, Driftnet, Shodan, Netlas, ZoomEye,
+    Shadowserver, Rapid7 Sonar, Palo Alto Xpanse, LeakIX, Academic/Internet
+    Census) plus a few verified extra CIDRs from extra/scanners.txt.
+    The huge cloud-scanner fleets (BinaryEdge, Stretchoid, Hunter.how, 360
+    Quake, FOFA) are intentionally not included.
   * government_networks.list - shadow-netlab/traffic-guard-lists with whole
     EdgeCenter LLC blocks removed.
   * skipa.list - shadow-netlab copy (kept for compatibility, optional).
-  * all.list - combined list for a single traffic-guard -u URL; currently it
-    contains only the RKN-related scanners from antiscanner.list.
+  * all.list - combined list for a single traffic-guard -u URL =
+    antiscanner.list + scanners.list (unique CIDRs, no comments).
 
 Optionally drops exact CIDRs listed in exclude/cidrs.txt.
 """
@@ -33,16 +38,32 @@ ANTISCANNER_URL = (
     "https://gist.githubusercontent.com/sngvy/"
     "07cee7ac810c9d222fbebddff8c1d1b8/raw/blacklist.txt"
 )
-# Only these sections of the AntiScanner gist are kept (case-insensitive
-# substring match against the section comment line):
+# Only these sections of the AntiScanner gist go to antiscanner.list
+# (case-insensitive substring match against the section comment line):
 #   - FGUP "GRCHC" / CyberOK     - RKN's radio control centre (main VPN hunter)
 #   - Roskomnadzor               - RKN's own historical networks
 #   - ESPD (RSNet)               - Russian state network (Federal Guard Service orgs)
 ANTISCANNER_KEEP_SECTIONS = ("GRCHC", "Roskomnadzor", "ESPD")
+# Sections of the same gist that go to scanners.list: known internet-wide
+# scanners (compact set, no giant fleets).
+SCANNER_KEEP_SECTIONS = (
+    "Censys",
+    "ONYPHE",
+    "Recyber",
+    "Driftnet",
+    "Shodan",
+    "Netlas",
+    "ZoomEye",
+    "Shadowserver",
+    "Rapid7 Sonar",
+    "Palo Alto Xpanse",
+    "LeakIX",
+    "Academic / Internet Census",
+)
 
-LIST_FILES = ("antiscanner.list", "government_networks.list", "skipa.list")
+LIST_FILES = ("antiscanner.list", "scanners.list", "government_networks.list", "skipa.list")
 # Files merged into all.list.
-COMBINED_FILES = ("antiscanner.list",)
+COMBINED_FILES = ("antiscanner.list", "scanners.list")
 
 # government_networks.list: blocks announced by these ASNs are dropped entirely.
 EXCLUDED_ASNS = {"AS210756", "AS207059", "AS201589", "AS202422"}
@@ -53,8 +74,10 @@ ROOT = Path(__file__).resolve().parent.parent
 OUT_DIR = ROOT / "public"
 CIDR_EXCLUDE_FILE = ROOT / "exclude" / "cidrs.txt"
 EXTRA_CIDR_FILE = ROOT / "extra" / "cidrs.txt"
+EXTRA_SCANNER_FILE = ROOT / "extra" / "scanners.txt"
 MIN_ENTRIES = {
     "antiscanner.list": 100,
+    "scanners.list": 100,
     "government_networks.list": 1000,
     "skipa.list": 100,
     "all.list": 100,
@@ -62,7 +85,7 @@ MIN_ENTRIES = {
 
 
 def source_url(name: str) -> str:
-    if name == "antiscanner.list":
+    if name in ("antiscanner.list", "scanners.list"):
         return ANTISCANNER_URL
     return f"{UPSTREAM_BASE}/{name}"
 
@@ -93,8 +116,8 @@ def header_mentions_excluded(block: str) -> bool:
     return False
 
 
-def filter_antiscanner(raw: str) -> tuple[str, list[str], int]:
-    """Keep only the RKN-related sections of the AntiScanner gist."""
+def filter_gist_sections(raw: str, keep_keys: tuple[str, ...]) -> tuple[str, list[str], int]:
+    """Keep only the gist sections whose comment header matches keep_keys."""
     sections: list[tuple[str, list[str]]] = []
     header: str | None = None
     items: list[str] = []
@@ -116,7 +139,7 @@ def filter_antiscanner(raw: str) -> tuple[str, list[str], int]:
     seen: set[str] = set()
     dropped = 0
     for sec_header, sec_items in sections:
-        if any(key.lower() in sec_header.lower() for key in ANTISCANNER_KEEP_SECTIONS):
+        if any(key.lower() in sec_header.lower() for key in keep_keys):
             kept_names.append(sec_header.lstrip("# ").strip())
             lines = [sec_header]
             for item in sec_items:
@@ -142,18 +165,26 @@ def load_excluded_cidrs() -> set[str]:
     return result
 
 
-def load_extra_cidrs() -> list[str]:
-    """Extra CIDRs appended to antiscanner.list (and therefore all.list)."""
-    if not EXTRA_CIDR_FILE.exists():
+def load_extra_file(path: Path) -> list[str]:
+    """Extra CIDRs appended to a list (one per line, # starts a comment)."""
+    if not path.exists():
         return []
     result: list[str] = []
-    for line in EXTRA_CIDR_FILE.read_text(encoding="utf-8").splitlines():
+    for line in path.read_text(encoding="utf-8").splitlines():
         line = line.split("#", 1)[0].strip()
         if line:
             ipaddress.ip_network(line, strict=False)  # fail early on typos
             if line not in result:
                 result.append(line)
     return result
+
+
+def append_extras(out_text: str, extras: list[str], label: str) -> tuple[str, int]:
+    present = set(entries(out_text))
+    added = [c for c in extras if c not in present]
+    if added:
+        out_text += f"\n# Extra (see {label})\n" + "\n".join(added) + "\n"
+    return out_text, len(added)
 
 
 def drop_exact_cidrs(text: str, excluded: set[str]) -> tuple[str, int]:
@@ -193,24 +224,31 @@ def validate(name: str, text: str) -> None:
 def main() -> int:
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     excluded_cidrs = load_excluded_cidrs()
-    extra_cidrs = load_extra_cidrs()
+    extra_cidrs = load_extra_file(EXTRA_CIDR_FILE)
+    extra_scanners = load_extra_file(EXTRA_SCANNER_FILE)
     outputs: dict[str, str] = {}
 
     for name in LIST_FILES:
         raw = fetch(source_url(name))
         extra = ""
 
-        if name == "antiscanner.list":
-            out_text, kept_names, dropped_entries = filter_antiscanner(raw)
+        if name in ("antiscanner.list", "scanners.list"):
+            keep_keys = (
+                ANTISCANNER_KEEP_SECTIONS if name == "antiscanner.list" else SCANNER_KEEP_SECTIONS
+            )
+            out_text, kept_names, dropped_entries = filter_gist_sections(raw, keep_keys)
             extra = (
                 f", dropped {dropped_entries} entries"
                 f" (kept sections: {', '.join(kept_names)})"
             )
-            present = set(entries(out_text))
-            added = [c for c in extra_cidrs if c not in present]
-            if added:
-                out_text += "\n# Extra (see extra/cidrs.txt)\n" + "\n".join(added) + "\n"
-                extra += f", +{len(added)} extra CIDRs from extra/cidrs.txt"
+            if name == "antiscanner.list":
+                out_text, added = append_extras(out_text, extra_cidrs, "extra/cidrs.txt")
+                if added:
+                    extra += f", +{added} extra CIDRs from extra/cidrs.txt"
+            else:
+                out_text, added = append_extras(out_text, extra_scanners, "extra/scanners.txt")
+                if added:
+                    extra += f", +{added} extra CIDRs from extra/scanners.txt"
         elif name == "government_networks.list":
             kept: list[str] = []
             dropped: list[str] = []

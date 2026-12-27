@@ -11,18 +11,23 @@ Daily-updated, filtered copies of traffic-guard scanner lists.
   - `FGUP "GRCHC" / CyberOK` — ГРЧЦ (RKN's radio frequency centre, the main VPN hunter)
   - `Roskomnadzor (historical networks; unverified current use)`
   - `ESPD (RSNet)` — Russian state network (Federal Guard Service orgs)
-- `public/all.list` — combined list for a single `-u` URL; currently equals
-  `antiscanner.list` (~197 entries).
+- `public/scanners.list` — the same gist filtered to known internet-wide scanner
+  organisations: Censys, Shodan, ONYPHE, Recyber, Driftnet, Netlas, ZoomEye,
+  Shadowserver, Rapid7 Sonar, Palo Alto Xpanse, LeakIX, Academic/Internet Census,
+  plus `extra/scanners.txt` (NET-1-65, SBA Research, PFCLOUD-UG and a few scanner
+  `/32` hosts). ~773 entries.
+- `public/all.list` — combined list for a single `-u` URL =
+  `antiscanner.list` + `scanners.list` (~970 entries).
 - `public/government_networks.list` — optional: [shadow-netlab/traffic-guard-lists](https://github.com/shadow-netlab/traffic-guard-lists)
   with **EdgeCenter LLC** networks removed (added upstream on 2026-03-02, blocking whole
   hosting ranges such as `37.9.36.0/22`). Not included in `all.list`.
 - `public/skipa.list` — optional: shadow-netlab copy (fully contained in the old
   AntiScanner extract). Not included in `all.list`.
 
-Global commercial scanners (BinaryEdge, Stretchoid, Hunter.how, 360 Quake, FOFA, Shodan,
-Censys, Shadowserver, LeakIX, ...) and other sections (VK LLC, Group-IB, F6 Security,
-Nessly Group, reported scanners, etc.) are intentionally **excluded**. To change this,
-edit `ANTISCANNER_KEEP_SECTIONS` in `scripts/update_lists.py`.
+The huge cloud-scanner fleets (BinaryEdge, Stretchoid, Hunter.how, 360 Quake, FOFA) and
+other sections (VK LLC, Group-IB, F6 Security, Nessly Group, reported scanners, etc.) are
+intentionally **excluded** from both lists. To change this, edit
+`ANTISCANNER_KEEP_SECTIONS` / `SCANNER_KEEP_SECTIONS` in `scripts/update_lists.py`.
 
 ## Usage
 
@@ -50,6 +55,9 @@ If you also want the government networks (without EdgeCenter), add:
 - `extra/cidrs.txt` — extra CIDRs appended to `antiscanner.list` / `all.list`. Currently
   `46.228.0.232/29` (RDAP: `ROSKOMNADZOR-NET`, taken from the `ipset_minimal.txt` list
   at assets.pizdos.org).
+- `extra/scanners.txt` — extra scanner CIDRs appended to `scanners.list` / `all.list`
+  (NET-1-65 `80.82.65.0/24`, SBA Research `81.16.152.0/24`, PFCLOUD-UG `204.76.203.0/24`
+  and single scanner hosts).
 
 ## Notes
 

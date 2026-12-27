@@ -1,0 +1,17 @@
+# Extra scanner CIDRs appended to scanners.list / all.list (one per line, # = comment).
+# Known internet-wide scanners that are missing from the AntiScanner gist sections
+# (taken from the curated 3x-ui scanner list, verified via RIPE/ARIN RDAP).
+
+# NET-1-65 (IP Volume inc, NL) - mass scanner network
+80.82.65.0/24
+# AIM-SCANINFRA-V4-SBA-RESEARCH (SBA Research, AT)
+81.16.152.0/24
+# PFCLOUD-UG (Pfcloud UG) - scanner cloud
+204.76.203.0/24
+
+# Single scanner hosts
+45.141.233.67/32    # razinet, GB
+77.91.71.82/32      # IL
+77.91.71.83/32      # IL
+138.226.239.93/32   # Vertex, VU
+199.195.252.188/32  # PONYNET / FranTech Solutions (BuyVM)
