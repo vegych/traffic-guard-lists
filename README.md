@@ -21,7 +21,9 @@ Daily-updated, filtered copies of traffic-guard scanner lists.
   plus `extra/scanners.txt` (NET-1-65, SBA Research, PFCLOUD-UG and a few scanner
   `/32` hosts). ~773 entries.
 - `public/all.list` — combined list for a single `-u` URL =
-  `antiscanner.list` + `scanners.list` (~970 entries).
+  `antiscanner.list` + `scanners.list` (~982 entries). Each group is preceded by
+  `# Section` comments with a short description of what it is (traffic-guard ignores
+  `#` lines, so comments are safe).
 - `public/government_networks.list` — optional: [shadow-netlab/traffic-guard-lists](https://github.com/shadow-netlab/traffic-guard-lists)
   with **EdgeCenter LLC** networks removed (added upstream on 2026-03-02, blocking whole
   hosting ranges such as `37.9.36.0/22`). Not included in `all.list`.

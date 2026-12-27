@@ -16,7 +16,8 @@ Sources:
     EdgeCenter LLC blocks removed.
   * skipa.list - shadow-netlab copy (kept for compatibility, optional).
   * all.list - combined list for a single traffic-guard -u URL =
-    antiscanner.list + scanners.list (unique CIDRs, no comments).
+    antiscanner.list + scanners.list: unique CIDRs grouped under "# Section"
+    headers with human-readable descriptions (traffic-guard skips '#' lines).
 
 Optionally drops exact CIDRs listed in exclude/cidrs.txt.
 """
@@ -71,6 +72,27 @@ SCANNER_KEEP_SECTIONS = (
     "LeakIX",
     "Academic / Internet Census",
 )
+# Human-readable descriptions emitted as "# ..." comment lines under each
+# section header (traffic-guard ignores comment lines).
+SECTION_DESCRIPTIONS = {
+    'FGUP "GRCHC" / CyberOK': "ГРЧЦ / CyberOK (Роскомнадзор) — основной охотник за VPN/прокси: сканирует и передаёт IP в блокировки",
+    "Roskomnadzor (historical networks; unverified current use)": "Роскомнадзор — исторические сети ведомства (актуальность не подтверждена)",
+    "ESPD (RSNet)": "ЕСПД / RSNet — российская госсеть (в RDAP часть подсетей числится за ФСО России)",
+    "Reported Russian scanners": "Заявленные русские сканеры: 83.219.138.16/28 (TIS Dialog / ФГУП «Охрана» МВД, топ-источник хитов) и 83.237.30.242/32 (МТС)",
+    "Malicious activity": "9 IPv6-хостов, долбивших неопубликованный AWG-адрес (OVH + 2a00:65e0, ntc.party 25993/102)",
+    "Censys": "Censys — интернет-сканер (США)",
+    "ONYPHE": "ONYPHE — интернет-сканер (Франция)",
+    "Recyber": "Recyber / AS202425 — массовые сканеры (NL)",
+    "Driftnet": "Driftnet — интернет-сканер (Великобритания)",
+    "Shodan": "Shodan — интернет-сканер",
+    "Netlas": "Netlas — интернет-сканер",
+    "ZoomEye": "ZoomEye — интернет-сканер (Китай)",
+    "Shadowserver": "Shadowserver — исследовательский сканер интернета",
+    "Rapid7 Sonar": "Rapid7 Sonar — интернет-сканер",
+    "Palo Alto Xpanse": "Palo Alto Xpanse — интернет-сканер",
+    "LeakIX": "LeakIX — сканер открытых сервисов",
+    "Academic / Internet Census": "Академические/исследовательские сканеры (RUB-SOFTSEC, SBA Research и др.)",
+}
 
 LIST_FILES = ("antiscanner.list", "scanners.list", "government_networks.list", "skipa.list")
 # Files merged into all.list.
@@ -151,8 +173,12 @@ def filter_gist_sections(raw: str, keep_keys: tuple[str, ...]) -> tuple[str, lis
     dropped = 0
     for sec_header, sec_items in sections:
         if any(key.lower() in sec_header.lower() for key in keep_keys):
-            kept_names.append(sec_header.lstrip("# ").strip())
+            sec_name = sec_header.lstrip("# ").strip()
+            kept_names.append(sec_name)
             lines = [sec_header]
+            desc = SECTION_DESCRIPTIONS.get(sec_name)
+            if desc:
+                lines.append(f"# {desc}")
             for item in sec_items:
                 if item not in seen:
                     seen.add(item)
@@ -176,25 +202,34 @@ def load_excluded_cidrs() -> set[str]:
     return result
 
 
-def load_extra_file(path: Path) -> list[str]:
-    """Extra CIDRs appended to a list (one per line, # starts a comment)."""
+def load_extra_file(path: Path) -> list[tuple[str, str]]:
+    """Extra CIDRs with their inline description: '<CIDR>  # <comment>'."""
     if not path.exists():
         return []
-    result: list[str] = []
+    result: list[tuple[str, str]] = []
+    seen: set[str] = set()
     for line in path.read_text(encoding="utf-8").splitlines():
-        line = line.split("#", 1)[0].strip()
-        if line:
-            ipaddress.ip_network(line, strict=False)  # fail early on typos
-            if line not in result:
-                result.append(line)
+        body, _, comment = line.partition("#")
+        cidr = body.strip()
+        if not cidr:
+            continue
+        ipaddress.ip_network(cidr, strict=False)  # fail early on typos
+        if cidr not in seen:
+            seen.add(cidr)
+            result.append((cidr, comment.strip()))
     return result
 
 
-def append_extras(out_text: str, extras: list[str], label: str) -> tuple[str, int]:
+def append_extras(out_text: str, extras: list[tuple[str, str]], label: str) -> tuple[str, int]:
     present = set(entries(out_text))
-    added = [c for c in extras if c not in present]
+    added = [(cidr, desc) for cidr, desc in extras if cidr not in present]
     if added:
-        out_text += f"\n# Extra (see {label})\n" + "\n".join(added) + "\n"
+        lines = ["", f"# Extra ({label})"]
+        for cidr, desc in added:
+            if desc:
+                lines.append(f"# {desc}")
+            lines.append(cidr)
+        out_text += "\n".join(lines) + "\n"
     return out_text, len(added)
 
 
@@ -281,18 +316,26 @@ def main() -> int:
         (OUT_DIR / name).write_text(out_text, encoding="utf-8", newline="\n")
         print(f"{name}: {len(entries(out_text))} entries{extra}")
 
-    # Combined list for a single -u URL: unique CIDRs, no comments.
-    combined: list[str] = []
+    # Combined list for a single -u URL: unique CIDRs, section headers and
+    # descriptions kept as comments (traffic-guard ignores '#' lines).
+    combined_lines: list[str] = []
     seen: set[str] = set()
     for name in COMBINED_FILES:
-        for item in entries(outputs[name]):
-            if item not in seen:
-                seen.add(item)
-                combined.append(item)
-    combined_text = "\n".join(combined) + "\n"
+        if combined_lines:
+            combined_lines.append("")
+        for line in outputs[name].splitlines():
+            s = line.strip()
+            if not s:
+                continue
+            if s.startswith("#"):
+                combined_lines.append(s)
+            elif s not in seen:
+                seen.add(s)
+                combined_lines.append(s)
+    combined_text = "\n".join(combined_lines) + "\n"
     validate("all.list", combined_text)
     (OUT_DIR / "all.list").write_text(combined_text, encoding="utf-8", newline="\n")
-    print(f"all.list: {len(combined)} entries (combined: {', '.join(COMBINED_FILES)})")
+    print(f"all.list: {len(seen)} entries (combined: {', '.join(COMBINED_FILES)})")
 
     return 0
 

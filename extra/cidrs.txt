@@ -1,5 +1,3 @@
-# Extra CIDRs appended to antiscanner.list / all.list (one per line, # = comment).
-# Verified manually via RIPE RDAP.
-
-# ROSKOMNADZOR-NET (LLC "Nodrik-Neva" / Severen-Telecom), from assets.pizdos.org/static/ipset_minimal.txt
-46.228.0.232/29
+# Extra CIDRs appended to antiscanner.list / all.list.
+# Format: <CIDR>  # <описание, что это>
+46.228.0.232/29  # ROSKOMNADZOR-NET (LLC "Nodrik-Neva" / Severen-Telecom) — действующая сеть РКН (из ipset_minimal pizdos.org)

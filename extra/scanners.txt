@@ -1,21 +1,11 @@
-# Extra scanner CIDRs appended to scanners.list / all.list (one per line, # = comment).
-# Known internet-wide scanners that are missing from the AntiScanner gist sections
-# (taken from the curated 3x-ui scanner list, verified via RIPE/ARIN RDAP).
-
-# NET-1-65 (IP Volume inc, NL) - mass scanner network
-80.82.65.0/24
-# AIM-SCANINFRA-V4-SBA-RESEARCH (SBA Research, AT)
-81.16.152.0/24
-# PFCLOUD-UG (Pfcloud UG) - scanner cloud
-204.76.203.0/24
-
-# Single scanner hosts
-45.141.233.67/32    # razinet, GB
-77.91.71.82/32      # IL
-77.91.71.83/32      # IL
-138.226.239.93/32   # Vertex, VU
-199.195.252.188/32  # PONYNET / FranTech Solutions (BuyVM)
-
-# Promoted from aggregated logs (2026-12-27): ER-Telecom Moscow business IP
-# (ERTH-MSK-IPOE-3-NET), persistent UDP probes to closed port 51830 on Beget.
-37.113.209.205/32
+# Extra scanner CIDRs appended to scanners.list / all.list.
+# Format: <CIDR>  # <описание, что это>
+80.82.65.0/24      # NET-1-65 — массовый сканер (IP Volume inc, NL)
+81.16.152.0/24     # AIM-SCANINFRA-V4-SBA-RESEARCH — сканер SBA Research (AT)
+204.76.203.0/24    # PFCLOUD-UG (Pfcloud UG) — сканер-облако
+45.141.233.67/32   # razinet (GB) — одиночный хост-сканер
+77.91.71.82/32     # одиночный хост-сканер (IL)
+77.91.71.83/32     # одиночный хост-сканер (IL)
+138.226.239.93/32  # Vertex (VU) — одиночный хост-сканер
+199.195.252.188/32 # PONYNET / FranTech Solutions (BuyVM) — хост-сканер
+37.113.209.205/32  # ER-Telecom Москва (ERTH-MSK-IPOE-3-NET) — упорные UDP-пробы в закрытый 51830 на Beget (из логов 27.12.2026)
