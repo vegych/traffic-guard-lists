@@ -20,15 +20,15 @@ Daily-updated, filtered copies of traffic-guard scanner lists.
   Shadowserver, Rapid7 Sonar, Palo Alto Xpanse, LeakIX, Academic/Internet Census,
   plus `extra/scanners.txt` (NET-1-65, SBA Research, PFCLOUD-UG and a few scanner
   `/32` hosts). ~773 entries.
-- `public/all.list` — combined list for a single `-u` URL =
-  `antiscanner.list` + `scanners.list` (~982 entries). Each group is preceded by
-  `# Section` comments with a short description of what it is (traffic-guard ignores
-  `#` lines, so comments are safe).
-- `public/government_networks.list` — optional: [shadow-netlab/traffic-guard-lists](https://github.com/shadow-netlab/traffic-guard-lists)
+- `public/all.list` — combined list for a single `-u` URL = **all lists**
+  (`antiscanner.list` + `scanners.list` + `skipa.list` + `government_networks.list`),
+  deduplicated (~3683 entries). Each group is preceded by `# Section` comments with a
+  short description of what it is (traffic-guard ignores `#` lines, so comments are
+  safe); the bulky per-AS comments of `government_networks.list` stay only in that file.
+- `public/government_networks.list` — [shadow-netlab/traffic-guard-lists](https://github.com/shadow-netlab/traffic-guard-lists)
   with **EdgeCenter LLC** networks removed (added upstream on 2026-03-02, blocking whole
-  hosting ranges such as `37.9.36.0/22`). Not included in `all.list`.
-- `public/skipa.list` — optional: shadow-netlab copy (fully contained in the old
-  AntiScanner extract). Not included in `all.list`.
+  hosting ranges such as `37.9.36.0/22`).
+- `public/skipa.list` — shadow-netlab copy (fully contained in the old AntiScanner extract).
 
 The huge cloud-scanner fleets (BinaryEdge, Stretchoid, Hunter.how, 360 Quake, FOFA) and
 other sections (VK LLC, Group-IB, F6 Security, Nessly Group, reported scanners, etc.) are

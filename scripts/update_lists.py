@@ -15,9 +15,11 @@ Sources:
   * government_networks.list - shadow-netlab/traffic-guard-lists with whole
     EdgeCenter LLC blocks removed.
   * skipa.list - shadow-netlab copy (kept for compatibility, optional).
-  * all.list - combined list for a single traffic-guard -u URL =
-    antiscanner.list + scanners.list: unique CIDRs grouped under "# Section"
-    headers with human-readable descriptions (traffic-guard skips '#' lines).
+  * all.list - combined list for a single traffic-guard -u URL = ALL lists
+    (antiscanner.list + scanners.list + skipa.list + government_networks.list):
+    unique CIDRs grouped under "# Section" headers with human-readable
+    descriptions (traffic-guard skips '#' lines). The bulky per-AS comments of
+    government_networks.list are kept only in that file, not in all.list.
 
 Optionally drops exact CIDRs listed in exclude/cidrs.txt.
 """
@@ -95,8 +97,8 @@ SECTION_DESCRIPTIONS = {
 }
 
 LIST_FILES = ("antiscanner.list", "scanners.list", "government_networks.list", "skipa.list")
-# Files merged into all.list.
-COMBINED_FILES = ("antiscanner.list", "scanners.list")
+# Files merged into all.list: all of them (unique CIDRs, deduplicated).
+COMBINED_FILES = ("antiscanner.list", "scanners.list", "skipa.list", "government_networks.list")
 
 # government_networks.list: blocks announced by these ASNs are dropped entirely.
 EXCLUDED_ASNS = {"AS210756", "AS207059", "AS201589", "AS202422"}
@@ -316,13 +318,25 @@ def main() -> int:
         (OUT_DIR / name).write_text(out_text, encoding="utf-8", newline="\n")
         print(f"{name}: {len(entries(out_text))} entries{extra}")
 
-    # Combined list for a single -u URL: unique CIDRs, section headers and
-    # descriptions kept as comments (traffic-guard ignores '#' lines).
+    # Combined list for a single -u URL: unique CIDRs from every list, section
+    # headers and descriptions kept as comments (traffic-guard ignores '#').
     combined_lines: list[str] = []
     seen: set[str] = set()
     for name in COMBINED_FILES:
         if combined_lines:
             combined_lines.append("")
+        if name == "government_networks.list":
+            # Keep only one summary header instead of thousands of per-AS comments.
+            combined_lines.append("# government_networks.list")
+            combined_lines.append(
+                "# Подсети российских госорганов и их сканеров "
+                "(shadow-netlab/traffic-guard-lists; EdgeCenter LLC исключён)"
+            )
+            for item in entries(outputs[name]):
+                if item not in seen:
+                    seen.add(item)
+                    combined_lines.append(item)
+            continue
         for line in outputs[name].splitlines():
             s = line.strip()
             if not s:
