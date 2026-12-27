@@ -45,8 +45,10 @@ If you also want the government networks (without EdgeCenter), add:
 - `scripts/update_lists.py` downloads the sources, filters them, validates the result
   (every line parses as CIDR, EdgeCenter is checked, minimum entry counts) and writes
   `public/`.
-- `exclude/cidrs.txt` — optional exact CIDRs dropped from every list. Empty by default;
-  contains the 52 `SELECTEL-NET` /32 addresses from the GRCHC section commented out.
+- `exclude/cidrs.txt` — optional exact CIDRs dropped from every list. Currently drops
+  `178.178.207.0/24` (MegaFon mobile APN `APN-RKN-SF-Plan` — shaky RKN attribution,
+  possible false positive for MegaFon mobile clients); also contains the 52
+  `SELECTEL-NET` /32 addresses from the GRCHC section commented out.
 - `extra/cidrs.txt` — extra CIDRs appended to `antiscanner.list` / `all.list`. Currently
   `46.228.0.232/29` (RDAP: `ROSKOMNADZOR-NET`, taken from the `ipset_minimal.txt` list
   at assets.pizdos.org).

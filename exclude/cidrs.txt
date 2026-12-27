@@ -1,5 +1,10 @@
 # Exact CIDRs to drop from every list (one per line, # starts a comment).
-# Empty by default: all upstream entries are kept.
+
+# 178.178.207.0/24 - MegaFon mobile APN (RIPE netname APN-RKN-SF-Plan; sibling
+# APN-RKN-SF-TOL 178.178.206.0/24 is not in any list). Looks like a regular
+# MegaFon mobile pool (IPinfo: Belovo/Kuzbass, Mobile, BitTorrent), RKN
+# affiliation is not proven; blocking it may cut off real RU mobile clients.
+178.178.207.0/24
 #
 # Optional: the 52 /32 addresses from SELECTEL-NET space that are present in
 # antiscanner.list / skipa.list. Uncomment the lines below to stop blocking them.
