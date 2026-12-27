@@ -3,9 +3,9 @@
 
 Sources:
   * antiscanner.list - the current AntiScanner gist (sngvy), filtered to the
-    RKN / VPN-hunting related sections only (GRCHC/CyberOK, Roskomnadzor,
-    ESPD/RSNet). Global internet scanners (Shodan, BinaryEdge, Stretchoid,
-    Censys, ...) are dropped.
+    basic RKN sections only (GRCHC/CyberOK, Roskomnadzor). Global internet
+    scanners (Shodan, BinaryEdge, Stretchoid, Censys, ...) and other sections
+    (ESPD/RSNet, VK LLC, ...) are dropped.
   * government_networks.list - shadow-netlab/traffic-guard-lists with whole
     EdgeCenter LLC blocks removed.
   * skipa.list - shadow-netlab copy (kept for compatibility, optional).
@@ -37,8 +37,9 @@ ANTISCANNER_URL = (
 # substring match against the section comment line):
 #   - FGUP "GRCHC" / CyberOK     - RKN's radio control centre (main VPN hunter)
 #   - Roskomnadzor               - RKN's own historical networks
-#   - ESPD (RSNet)               - Russian state network (Federal Guard Service orgs)
-ANTISCANNER_KEEP_SECTIONS = ("GRCHC", "Roskomnadzor", "ESPD")
+# ESPD (RSNet) / VK LLC / global scanners and other sections are dropped:
+# basic GRCHC + RKN is enough. Add "ESPD" here to bring the state network back.
+ANTISCANNER_KEEP_SECTIONS = ("GRCHC", "Roskomnadzor")
 
 LIST_FILES = ("antiscanner.list", "government_networks.list", "skipa.list")
 # Files merged into all.list.
