@@ -11,6 +11,10 @@ Daily-updated, filtered copies of traffic-guard scanner lists.
   - `FGUP "GRCHC" / CyberOK` — ГРЧЦ (RKN's radio frequency centre, the main VPN hunter)
   - `Roskomnadzor (historical networks; unverified current use)`
   - `ESPD (RSNet)` — Russian state network (Federal Guard Service orgs)
+  - `Reported Russian scanners` — `83.219.138.16/28` (TIS Dialog / FGUP Ohrana MVD RF,
+    top scanner source in [ntc.party 26712](https://ntc.party/t/26712)) and `83.237.30.242/32`
+  - `Malicious activity` — 9 IPv6 hosts that probed an unpublished AWG address
+    ([ntc.party 25993/102](https://ntc.party/t/25993/102))
 - `public/scanners.list` — the same gist filtered to known internet-wide scanner
   organisations: Censys, Shodan, ONYPHE, Recyber, Driftnet, Netlas, ZoomEye,
   Shadowserver, Rapid7 Sonar, Palo Alto Xpanse, LeakIX, Academic/Internet Census,

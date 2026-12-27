@@ -4,7 +4,8 @@
 Sources:
   * antiscanner.list - the current AntiScanner gist (sngvy), filtered to the
     RKN / VPN-hunting related sections only (GRCHC/CyberOK, Roskomnadzor,
-    ESPD/RSNet). Global internet scanners and other sections are dropped here.
+    ESPD/RSNet, Reported Russian scanners, Malicious activity). Global internet
+    scanners and other sections are dropped here.
   * scanners.list - the same gist, filtered to known internet-wide scanner
     organisations (Censys, ONYPHE, Recyber, Driftnet, Shodan, Netlas, ZoomEye,
     Shadowserver, Rapid7 Sonar, Palo Alto Xpanse, LeakIX, Academic/Internet
@@ -43,7 +44,17 @@ ANTISCANNER_URL = (
 #   - FGUP "GRCHC" / CyberOK     - RKN's radio control centre (main VPN hunter)
 #   - Roskomnadzor               - RKN's own historical networks
 #   - ESPD (RSNet)               - Russian state network (Federal Guard Service orgs)
-ANTISCANNER_KEEP_SECTIONS = ("GRCHC", "Roskomnadzor", "ESPD")
+#   - Reported Russian scanners  - 83.219.138.16/28 (TIS Dialog / FGUP Ohrana MVD RF,
+#                                  top hit source per ntc.party thread 26712) and 83.237.30.242
+#   - Malicious activity         - 9 IPv6 hosts caught probing an unpublished AWG address
+#                                  (OVH + 2a00:65e0:...), see ntc.party thread 25993/102
+ANTISCANNER_KEEP_SECTIONS = (
+    "GRCHC",
+    "Roskomnadzor",
+    "ESPD",
+    "Reported Russian scanners",
+    "Malicious activity",
+)
 # Sections of the same gist that go to scanners.list: known internet-wide
 # scanners (compact set, no giant fleets).
 SCANNER_KEEP_SECTIONS = (
