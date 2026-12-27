@@ -15,3 +15,7 @@
 77.91.71.83/32      # IL
 138.226.239.93/32   # Vertex, VU
 199.195.252.188/32  # PONYNET / FranTech Solutions (BuyVM)
+
+# Promoted from aggregated logs (2026-12-27): ER-Telecom Moscow business IP
+# (ERTH-MSK-IPOE-3-NET), persistent UDP probes to closed port 51830 on Beget.
+37.113.209.205/32
